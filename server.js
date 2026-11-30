@@ -64,7 +64,7 @@ app.get("/api/fixture/:id/statistics", async (req, res) => {
 
   const id = req.params.id;
 
-  if (!/^\\d+$/.test(id)) {
+  if (!/^\d+$/.test(id)) {
     return res.status(400).json({ error: "Invalid fixture ID" });
   }
 
