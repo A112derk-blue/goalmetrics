@@ -169,5 +169,4 @@ app.get("/api/standings", async (req, res) => {
 
 // START SERVER
 app.listen(PORT, "0.0.0.0", () => {
-  console.log("GoalMetrics version 3.0 running");
-});
+  console.log("GoalMetrics version 3.1 running");
