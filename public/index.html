@@ -1,1 +1,350 @@
-public/index.html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoalMetrics - Football Analytics</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #0b1020;
+  color: #f1f5f9;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: #111a2d;
+  padding: 22px;
+  border-bottom: 1px solid #26344d;
+}
+
+.logo {
+  font-size: 27px;
+  font-weight: bold;
+  color: #55e6a1;
+}
+
+.logo span { color: white; }
+
+header p {
+  color: #9ca9bd;
+  font-size: 13px;
+}
+
+main {
+  max-width: 1000px;
+  margin: auto;
+  padding: 18px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+button {
+  background: #55e6a1;
+  color: #07120c;
+  border: none;
+  padding: 12px 17px;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.card {
+  background: #111a2d;
+  border: 1px solid #26344d;
+  border-radius: 12px;
+  padding: 17px;
+  margin-top: 17px;
+}
+
+.match {
+  background: #0b1426;
+  border: 1px solid #293851;
+  padding: 16px;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+
+.league {
+  color: #a3b1c7;
+  font-size: 12px;
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  margin-top: 16px;
+}
+
+.team { font-weight: bold; }
+
+.score {
+  font-size: 25px;
+  font-weight: bold;
+}
+
+.minute {
+  color: #55e6a1;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.status {
+  color: #a3b1c7;
+  margin: 15px 0;
+  font-size: 14px;
+}
+
+.match button {
+  margin-top: 15px;
+  background: #263851;
+  color: white;
+  border: 1px solid #3b4e6a;
+}
+
+.stat {
+  background: #17243a;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+
+.stat-values {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.warning {
+  color: #f0c777;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #8492a8;
+  font-size: 12px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">Goal<span>Metrics</span></div>
+  <p>Live Football Data & Match Analytics</p>
+</header>
+
+<main>
+
+  <div class="top">
+    <div>
+      <h2>Live Matches ⚽</h2>
+      <div class="status" id="updated">Waiting for data...</div>
+    </div>
+
+    <button onclick="loadMatches()">Refresh Matches</button>
+  </div>
+
+  <div class="card">
+    <h3>Today's Live Football</h3>
+    <div id="matches" class="status">Loading matches...</div>
+  </div>
+
+  <div class="card" id="statsPanel" hidden>
+    <h3 id="statsTitle">Match Statistics</h3>
+    <div id="statsContent"></div>
+  </div>
+
+  <div class="card">
+    <h3>About GoalMetrics</h3>
+    <p class="warning">
+      GoalMetrics provides football statistics and match analysis.
+      Statistical estimates are not guaranteed outcomes or betting advice.
+      Data availability depends on the competition and API provider.
+    </p>
+  </div>
+
+</main>
+
+<footer>
+  GoalMetrics © 2026 | Football Analytics
+</footer>
+
+<script>
+
+let fixtures = [];
+
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+async function loadMatches() {
+  const box = document.getElementById("matches");
+
+  box.innerHTML = "Loading live matches...";
+
+  try {
+    const response = await fetch("/api/live");
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Unable to load matches");
+    }
+
+    fixtures = data.response || [];
+
+    document.getElementById("updated").textContent =
+      "Last updated: " + new Date().toLocaleTimeString();
+
+    displayMatches();
+
+  } catch (error) {
+    box.textContent = error.message;
+  }
+}
+
+function displayMatches() {
+  const box = document.getElementById("matches");
+
+  if (fixtures.length === 0) {
+    box.innerHTML = "No live matches currently available.";
+    return;
+  }
+
+  box.innerHTML = fixtures.map(match => {
+    const home = safe(match.teams.home.name);
+    const away = safe(match.teams.away.name);
+    const league = safe(match.league.name);
+    const minute = match.fixture.status.elapsed;
+    const id = Number(match.fixture.id);
+    const homeScore = match.goals.home ?? 0;
+    const awayScore = match.goals.away ?? 0;
+
+    return `
+      <div class="match">
+        <div class="league">${league}</div>
+
+        <div class="teams">
+          <div class="team">${home}</div>
+
+          <div>
+            <div class="score">${homeScore} - ${awayScore}</div>
+            <div class="minute">
+              ${minute !== null ? minute + "'" : "In progress"}
+            </div>
+          </div>
+
+          <div class="team">${away}</div>
+        </div>
+
+        <button onclick="loadStats(${id}, ${JSON.stringify(home)}, ${JSON.stringify(away)})">
+          View Match Statistics
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+async function loadStats(id, home, away) {
+  const panel = document.getElementById("statsPanel");
+  const content = document.getElementById("statsContent");
+
+  panel.hidden = false;
+
+  document.getElementById("statsTitle").textContent =
+    home + " vs " + away;
+
+  content.innerHTML = "Loading statistics...";
+
+  panel.scrollIntoView({ behavior: "smooth" });
+
+  try {
+    const response = await fetch(
+      "/api/fixture/" + id + "/statistics"
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Statistics unavailable");
+    }
+
+    const teams = data.response || [];
+
+    if (teams.length < 2) {
+      content.textContent = "Statistics are not available yet.";
+      return;
+    }
+
+    const homeStats = teams[0].statistics;
+    const awayStats = teams[1].statistics;
+
+    const names = [
+      "Total Shots",
+      "Shots on Goal",
+      "Shots off Goal",
+      "Corner Kicks",
+      "Ball Possession",
+      "Fouls",
+      "Yellow Cards",
+      "Red Cards",
+      "Goalkeeper Saves",
+      "Total Passes"
+    ];
+
+    let output = "";
+
+    names.forEach(name => {
+      const h = homeStats.find(s => s.type === name);
+      const a = awayStats.find(s => s.type === name);
+
+      if (h || a) {
+        output += `
+          <div class="stat">
+            <strong>${safe(name)}</strong>
+            <div class="stat-values">
+              <span>${safe(h?.value ?? "-")}</span>
+              <span>${safe(a?.value ?? "-")}</span>
+            </div>
+          </div>
+        `;
+      }
+    });
+
+    content.innerHTML = output || "No statistics available.";
+
+  } catch (error) {
+    content.textContent = error.message;
+  }
+}
+
+loadMatches();
+
+setInterval(loadMatches, 30 * 60 * 1000);
+
+</script>
+
+</body>
+</html>
